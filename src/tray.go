@@ -15,6 +15,7 @@ const (
 	ID_TRAY_QUIT   = 1002
 	ID_TRAY_MOBILE = 1003
 	ID_TRAY_STOP_MOBILE = 1004
+	ID_TRAY_UPDATE = 1005
 	ID_CONN_BASE   = 2000
 )
 
@@ -92,6 +93,12 @@ func showTrayContextMenu(hwnd uintptr, w webview.WebView, storeDir string, pNid 
 
 	procAppendMenuW.Call(hMenu, MF_STRING, ID_TRAY_NEW, uintptr(unsafe.Pointer(newWinStr)))
 	procAppendMenuW.Call(hMenu, MF_SEPARATOR, 0, 0)
+
+	if update := getUpdateInfo(); update.Available {
+		updateStr, _ := syscall.UTF16PtrFromString(fmt.Sprintf("Update available (v%s)...", update.Version))
+		procAppendMenuW.Call(hMenu, MF_STRING, ID_TRAY_UPDATE, uintptr(unsafe.Pointer(updateStr)))
+		procAppendMenuW.Call(hMenu, MF_SEPARATOR, 0, 0)
+	}
 	procAppendMenuW.Call(hMenu, MF_STRING, ID_TRAY_QUIT, uintptr(unsafe.Pointer(quitStr)))
 
 	// Create a temporary hidden dummy window so TrackPopupMenu captures focus and dismisses
@@ -134,6 +141,8 @@ func showTrayContextMenu(hwnd uintptr, w webview.WebView, storeDir string, pNid 
 			_, _ = startMobileProxy(serverPort, 4984, storeDir)
 		}
 		_ = exec.Command(exePath, "--mobile").Start()
+	} else if cmd == ID_TRAY_UPDATE {
+		openUpdatePage()
 	} else if cmd == ID_TRAY_NEW {
 		_ = exec.Command(exePath, "--empty").Start()
 	} else if cmd == ID_TRAY_QUIT {

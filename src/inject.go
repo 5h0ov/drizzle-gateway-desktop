@@ -12,6 +12,9 @@ var themeScript string
 //go:embed inject/ui/toast.js
 var toastScript string
 
+//go:embed inject/ui/update.js
+var updateScript string
+
 //go:embed inject/ui/loading.html
 var loadingHTMLTemplate string
 
@@ -61,6 +64,9 @@ func buildInitScript(initConnJSON string, initEmpty bool, isDark bool) string {
 
 	// 4. Per-window isolation & routing
 	%s
+
+	// 5. Update available button
+	%s
 })();
-`, initConnJSON, emptyStr, themePref, themeScript, toastScript, copyScript, isolationScript)
+`, initConnJSON, emptyStr, themePref, themeScript, toastScript, copyScript, isolationScript, updateScript)
 }

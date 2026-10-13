@@ -279,9 +279,15 @@ execSync(
 );
 
 // Compile DrizzleGateway.exe with Go
+// Stamp the build so the app can detect newer releases, including same-version rebuilds
+const buildId = /^\d+$/.test(process.env.GITHUB_RUN_ID ?? "")
+  ? process.env.GITHUB_RUN_ID
+  : "";
+const stampFlags = `-X main.buildVersion=${targetVersion} -X main.buildID=${buildId}`;
+
 console.log("Compiling DrizzleGateway.exe with Go...");
 execSync(
-  `go build -ldflags="-H windowsgui -s -w" -o "${path.join(rootDir, "DrizzleGateway.exe")}" ./src`,
+  `go build -ldflags="-H windowsgui -s -w ${stampFlags}" -o "${path.join(rootDir, "DrizzleGateway.exe")}" ./src`,
   {
     cwd: rootDir,
     stdio: "inherit",

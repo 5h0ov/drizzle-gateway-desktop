@@ -168,6 +168,8 @@ jobs:
             ### How to run:
             1. Extract the zip file.
             2. Double-click **`DrizzleGateway.exe`**.
+
+            <!-- build:${{ github.run_id }} -->
           draft: false
           prerelease: false
         env:

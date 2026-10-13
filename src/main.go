@@ -130,6 +130,14 @@ func main() {
 	w := webview.New(false)
 	defer w.Destroy()
 
+	_ = w.Bind("gwGetUpdate", func() UpdateInfo {
+		return getUpdateInfo()
+	})
+	_ = w.Bind("gwOpenUpdate", func() error {
+		openUpdatePage()
+		return nil
+	})
+
 	// Registered on the main UI thread before any navigation
 	w.Init(initScript)
 
@@ -256,6 +264,16 @@ func main() {
 				trimAllGatewayMemory(exeBase, serverBinName)
 			}
 		}()
+
+		go checkForUpdate(storeDir, func(info UpdateInfo) {
+			payload, err := json.Marshal(info)
+			if err != nil {
+				return
+			}
+			w.Dispatch(func() {
+				w.Eval(fmt.Sprintf("window.__gwOnUpdate && window.__gwOnUpdate(%s)", payload))
+			})
+		})
 
 		if isMasterTray {
 			mState := getMobileState(storeDir)
