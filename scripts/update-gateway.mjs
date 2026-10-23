@@ -12,7 +12,7 @@ const rootDir = path.resolve(import.meta.dir, "..");
 const assetsDir = path.join(rootDir, "assets");
 const tempDir = path.join(rootDir, ".temp_update");
 
-console.log("=== Drizzle Gateway Native Windows Automated Builder ===");
+console.log("=== Drizzle Gateway Desktop Automated Builder (Windows) ===");
 
 async function getLatestVersion() {
   try {
@@ -308,5 +308,5 @@ execSync(
 );
 
 console.log(
-  `\n Build complete for v${targetVersion}! Native Windows application ready.`
+  `\n Build complete for v${targetVersion}! Drizzle Gateway Desktop (Windows) ready.`
 );

@@ -1,6 +1,8 @@
-# Drizzle Gateway for Windows — User Guide
+# Drizzle Gateway Desktop — User Guide
 
-A comprehensive guide to using all features of Drizzle Gateway for Windows.
+A comprehensive guide to using all features of Drizzle Gateway Desktop.
+
+> Releases currently target **Windows x64**, so paths and system features below are described for Windows. Support for more platforms is planned.
 
 ---
 
@@ -17,7 +19,7 @@ A comprehensive guide to using all features of Drizzle Gateway for Windows.
 
 ## 1. First Launch & Quick Start
 
-1. Download `drizzle-gateway-windows-x64.zip` from [Releases](https://github.com/5h0ov/drizzle-windows-gateway/releases/latest).
+1. Download `drizzle-gateway-desktop-v<version>-windows-x64.zip` from [Releases](https://github.com/5h0ov/drizzle-gateway-desktop/releases/latest).
 2. Extract the archive to any folder (e.g., `C:\Tools\DrizzleGateway` or your Desktop).
 3. Double-click **`DrizzleGateway.exe`**.
 4. The main window opens with a dark Fluent Design titlebar, and the Drizzle icon appears in your **Windows Taskbar Notification Area (System Tray)**.
@@ -54,6 +56,7 @@ Right-click the Drizzle Gateway icon in your taskbar notification area to access
 * **New Empty Window:** Open a blank window to manage connections or add a new database.
 * **Mobile Access:** Open the QR code pairing window for mobile access.
 * **Stop Mobile Server:** Toggle the mobile proxy server on/off without closing your desktop windows.
+* **Update available:** Only shown when a newer release (or a rebuild of the current one) is published. Opens the release page.
 * **Quit Drizzle Gateway:** Completely closes all windows and terminates all background processes.
 
 ### Multi-Window Productivity
@@ -100,7 +103,8 @@ When your PC and phone are connected to the same local Wi-Fi router:
 
 ## 5. Native Desktop Features
 
-* **Windows 11 Mica & Dark Mode:** Uses Windows 11 Desktop Window Manager (DWM) APIs for an immersive dark titlebar and Fluent Design Mica backdrop blur.
+* **Update Notifications:** On launch the app checks GitHub Releases (cached for 6 hours). When an update exists, a download button with a green dot appears beside **Support Drizzle** in the sidebar.
+* **Windows 11 Mica & Dark Mode (Windows):** Uses Windows 11 Desktop Window Manager (DWM) APIs for an immersive dark titlebar and Fluent Design Mica backdrop blur.
 * **Native Clipboard:** Enhanced table cell copying and row copying (as formatted JSON or TSV) integrated directly with Win32 clipboard APIs.
 * **Window Memory:** Every window automatically remembers its screen coordinates, monitor, width, height, and maximized state across restarts (`%APPDATA%\DrizzleGateway\window.json`).
 
@@ -116,6 +120,7 @@ All application data is kept locally on your machine:
 | `%APPDATA%\DrizzleGateway\data\mobile_state.json` | Mobile proxy port, IPs, and state |
 | `%APPDATA%\DrizzleGateway\data\mobile_token.txt` | Secure authorization token for mobile pairing |
 | `%APPDATA%\DrizzleGateway\window.json` | Window geometry, monitor index, and maximized state |
+| `%APPDATA%\DrizzleGateway\update.json` | Cached result of the latest release check |
 | `%APPDATA%\DrizzleGateway\webview2\` | WebView2 cache, query history, and table tab state |
 
 ---

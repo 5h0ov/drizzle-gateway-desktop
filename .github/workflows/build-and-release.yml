@@ -1,4 +1,4 @@
-name: Build and Release Windows Native
+name: Build and Release (Windows)
 
 on:
   schedule:
@@ -91,7 +91,7 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ steps.version_check.outputs.target_version }}"
-          Write-Output "Building Drizzle Gateway Native Windows for version: $ver"
+          Write-Output "Building Drizzle Gateway Desktop (Windows) for version: $ver"
           bun install
           bun run update $ver
 
@@ -126,14 +126,14 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ steps.version_check.outputs.target_version }}"
-          $distFolder = "drizzle-gateway-windows-v$ver"
+          $distFolder = "drizzle-gateway-desktop-v$ver-windows-x64"
           New-Item -ItemType Directory -Path $distFolder -Force
           Copy-Item -Path "DrizzleGateway.exe" -Destination $distFolder
           Copy-Item -Path "DrizzleGatewayServer.exe" -Destination $distFolder
           Copy-Item -Path "assets" -Destination $distFolder -Recurse
           Copy-Item -Path "README.md" -Destination $distFolder
 
-          $zipName = "drizzle-gateway-windows-v$ver-x64.zip"
+          $zipName = "drizzle-gateway-desktop-v$ver-windows-x64.zip"
           Compress-Archive -Path "$distFolder\*" -DestinationPath $zipName -Force
           Write-Output "Package created: $zipName"
           echo "zip_name=$zipName" >> $env:GITHUB_OUTPUT
@@ -142,7 +142,7 @@ jobs:
         if: steps.release_check.outputs.should_build == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: drizzle-gateway-windows-x64
+          name: drizzle-gateway-desktop-windows-x64
           path: "*.zip"
           if-no-files-found: error
 
@@ -151,13 +151,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "v${{ steps.version_check.outputs.target_version }}"
-          name: "Drizzle Gateway Windows Native v${{ steps.version_check.outputs.target_version }}"
+          name: "Drizzle Gateway Desktop v${{ steps.version_check.outputs.target_version }}"
           files: "*.zip"
           body: |
-            ## Drizzle Gateway Windows Native v${{ steps.version_check.outputs.target_version }}
-            
-            100% Native Windows desktop build of Drizzle Gateway (Zero WSL, Zero Docker).
-            
+            ## Drizzle Gateway Desktop v${{ steps.version_check.outputs.target_version }}
+
+            Native desktop app for Drizzle Gateway. This release targets **Windows x64**, where the official release can't run natively (Zero WSL, Zero Docker).
+
             ### Highlights:
             * Built from official Drizzle Gateway v${{ steps.version_check.outputs.target_version }}
             * Persistent database connections: `%APPDATA%\DrizzleGateway\data\store.json`

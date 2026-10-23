@@ -1,4 +1,4 @@
-module drizzle-gateway-windows
+module drizzle-gateway-desktop
 
 go 1.22
 

@@ -1,5 +1,5 @@
 {
-  "name": "drizzle-windows-gateway",
+  "name": "drizzle-gateway-desktop",
   "private": true,
   "scripts": {
     "update": "bun run scripts/update-gateway.mjs",

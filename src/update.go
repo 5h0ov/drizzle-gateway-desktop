@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	updateRepo     = "5h0ov/drizzle-windows-gateway"
+	updateRepo     = "5h0ov/drizzle-gateway-desktop"
 	updateCacheTTL = 6 * time.Hour
 )
 
@@ -133,7 +133,7 @@ func fetchLatestRelease() (latestRelease, error) {
 		return rel, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "drizzle-windows-gateway")
+	req.Header.Set("User-Agent", "drizzle-gateway-desktop")
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)

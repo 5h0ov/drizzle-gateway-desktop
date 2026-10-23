@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0\.."
 
 echo ========================================================
-echo   Drizzle Gateway for Windows - 1-Click Native Updater
+echo   Drizzle Gateway Desktop - 1-Click Updater (Windows)
 echo ========================================================
 echo.
 
@@ -12,7 +12,7 @@ if "%VERSION%"=="" (
     set VERSION=1.6.0
 )
 
-echo Updating / Building Drizzle Gateway Windows Native (v%VERSION%)...
+echo Updating / Building Drizzle Gateway Desktop for Windows (v%VERSION%)...
 echo.
 
 where bun >nul 2>nul

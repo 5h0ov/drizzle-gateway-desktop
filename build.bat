@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 title Drizzle Gateway - Builder
 echo ===================================================
-echo   Building Drizzle Gateway Windows Native Wrapper
+echo   Building Drizzle Gateway Desktop (Windows)
 echo ===================================================
 echo.
 
