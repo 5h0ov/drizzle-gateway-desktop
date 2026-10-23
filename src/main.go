@@ -41,7 +41,15 @@ func getAppIdentity() (title string, dirName string, port int, isEnhanced bool, 
 }
 
 func initSubclass(hwnd uintptr, w webview.WebView, storeDir string, pNid *NOTIFYICONDATAW, exePath, exeBaseName, serverBinName string, isMasterTray bool, serverPort int) {
+	// Explorer broadcasts this after it restarts; tray icons are gone until re-added
+	taskbarCreatedName, _ := syscall.UTF16PtrFromString("TaskbarCreated")
+	wmTaskbarCreated, _, _ := procRegisterWindowMessageW.Call(uintptr(unsafe.Pointer(taskbarCreatedName)))
+
 	callback := syscall.NewCallback(func(h uintptr, msg uint32, wParam uintptr, lParam uintptr) uintptr {
+		if wmTaskbarCreated != 0 && uintptr(msg) == wmTaskbarCreated && pNid != nil {
+			procShell_NotifyIconW.Call(NIM_ADD, uintptr(unsafe.Pointer(pNid)))
+		}
+
 		switch msg {
 		case WM_SYSCOMMAND:
 			if (wParam & 0xFFF0) == SC_MINIMIZE {

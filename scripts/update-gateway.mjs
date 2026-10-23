@@ -2,6 +2,11 @@ const DRIZZLE_BINARY_REGEX = /drizzle-gateway-(\d+\.\d+\.\d+)-linux-x64/;
 import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
+import {
+  isStudioBundle,
+  patchServerCode,
+  patchStudioBundle,
+} from "./lock-guard.mjs";
 
 const rootDir = path.resolve(import.meta.dir, "..");
 const assetsDir = path.join(rootDir, "assets");
@@ -164,6 +169,11 @@ for (let i = 0; i < webAssets.length; i++) {
     fileBuf = fileBuf.subarray(0, fileBuf.length - 1);
   }
 
+  if (file.name.endsWith(".js") && isStudioBundle(fileBuf.toString("utf8"))) {
+    fileBuf = Buffer.from(patchStudioBundle(fileBuf.toString("utf8")), "utf8");
+    console.log(`Applied lock guard to ${file.name}`);
+  }
+
   const dest = path.join(assetsDir, file.name);
   fs.writeFileSync(dest, fileBuf);
   console.log(`Saved assets/${file.name} (${fileBuf.length} bytes - Clean)`);
@@ -265,6 +275,9 @@ serverCode = serverCode.replace(
   /import\.meta\.dir \+ "\/([^"]+)"/g,
   (_match, p1) => `resolveAsset("${p1}")`
 );
+
+serverCode = patchServerCode(serverCode);
+console.log("Applied lock_timeout to Postgres connections");
 
 const patchedServerPath = path.join(tempDir, "server.js");
 fs.writeFileSync(patchedServerPath, `${polyfill}\n${serverCode}`);

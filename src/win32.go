@@ -81,6 +81,7 @@ var (
 	procCreateWindowExW     = modUser32.NewProc("CreateWindowExW")
 	procDestroyWindow       = modUser32.NewProc("DestroyWindow")
 	procPostMessageW        = modUser32.NewProc("PostMessageW")
+	procRegisterWindowMessageW = modUser32.NewProc("RegisterWindowMessageW")
 
 	modShell32                                  = syscall.NewLazyDLL("shell32.dll")
 	procShell_NotifyIconW                       = modShell32.NewProc("Shell_NotifyIconW")

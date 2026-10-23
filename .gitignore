@@ -26,3 +26,6 @@ src/*.syso
 
 # Local preview files
 preview_*.html
+
+# Local test scripts
+tests-local/
