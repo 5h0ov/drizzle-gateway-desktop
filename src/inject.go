@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -21,7 +22,6 @@ var loadingHTMLTemplate string
 //go:embed inject/ui/mobile_pair.html
 var mobilePairHTMLTemplate string
 
-
 //go:embed inject/copy/copy.js
 var copyScript string
 
@@ -38,12 +38,14 @@ func getLoadingHTML(isDark bool, message string) string {
 	return html
 }
 
-func buildInitScript(initConnJSON string, initEmpty bool, isDark bool) string {
-	themePref := "light"
-	if isDark {
-		themePref = "dark"
-	}
+func buildInitScript(initConnJSON string, initEmpty bool, savedTheme string) string {
 	emptyStr := fmt.Sprintf("%t", initEmpty)
+	savedThemeJSON := "null"
+	if savedTheme != "" {
+		if b, err := json.Marshal(savedTheme); err == nil {
+			savedThemeJSON = string(b)
+		}
+	}
 
 	return fmt.Sprintf(`
 (function() {
@@ -51,9 +53,9 @@ func buildInitScript(initConnJSON string, initEmpty bool, isDark bool) string {
 
 	const initConn = %s;
 	const initEmpty = %s;
-	const themePref = '%s';
+	const savedTheme = %s;
 
-	// 1. Theme setup
+	// 1. Theme persistence
 	%s
 
 	// 2. Toast notification system
@@ -68,5 +70,5 @@ func buildInitScript(initConnJSON string, initEmpty bool, isDark bool) string {
 	// 5. Update available button
 	%s
 })();
-`, initConnJSON, emptyStr, themePref, themeScript, toastScript, copyScript, isolationScript, updateScript)
+`, initConnJSON, emptyStr, savedThemeJSON, themeScript, toastScript, copyScript, isolationScript, updateScript)
 }

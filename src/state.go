@@ -2,8 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"unsafe"
 )
 
@@ -104,4 +107,31 @@ func restoreWindowState(hwnd uintptr, dirName string) (bool, bool) {
 	}
 
 	return true, ws.Maximized
+}
+
+// The theme is kept outside WebView2's localStorage because quitting force-kills the WebView2
+// processes, which can drop localStorage writes that haven't been flushed to disk yet.
+var themeValuePattern = regexp.MustCompile(`^[a-z-]{1,32}$`)
+
+func getThemePath(dirName string) string {
+	return filepath.Join(filepath.Dir(getWindowStatePath(dirName)), "theme.txt")
+}
+
+func loadSavedTheme(dirName string) string {
+	data, err := os.ReadFile(getThemePath(dirName))
+	if err != nil {
+		return ""
+	}
+	theme := strings.TrimSpace(string(data))
+	if !themeValuePattern.MatchString(theme) {
+		return ""
+	}
+	return theme
+}
+
+func saveTheme(dirName, theme string) error {
+	if !themeValuePattern.MatchString(theme) {
+		return fmt.Errorf("invalid theme %q", theme)
+	}
+	return os.WriteFile(getThemePath(dirName), []byte(theme), 0o644)
 }

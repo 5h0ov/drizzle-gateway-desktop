@@ -133,7 +133,7 @@ func main() {
 			connRawJSON = raw
 		}
 	}
-	initScript := buildInitScript(connRawJSON, isEmptyWindow, isDark)
+	initScript := buildInitScript(connRawJSON, isEmptyWindow, loadSavedTheme(dirName))
 
 	w := webview.New(false)
 	defer w.Destroy()
@@ -144,6 +144,9 @@ func main() {
 	_ = w.Bind("gwOpenUpdate", func() error {
 		openUpdatePage()
 		return nil
+	})
+	_ = w.Bind("gwSaveTheme", func(theme string) error {
+		return saveTheme(dirName, theme)
 	})
 
 	// Registered on the main UI thread before any navigation

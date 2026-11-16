@@ -163,6 +163,18 @@ for (const existing of fs.readdirSync(assetsDir)) {
   }
 }
 
+// Upstream restores the theme with `saved || default || prefersDark ? "dark" : "light"`, so any
+// saved value (even "light") starts in dark. Parenthesise the ternary so the saved choice wins.
+const THEME_RESTORE_REGEX =
+  /useState\(\(\)=>localStorage\.getItem\(([\w$]+)\)\|\|([\w$]+)\|\|(window\.matchMedia\("\(prefers-color-scheme: dark\)"\)\.matches\?"dark":"light")\)/;
+function patchThemeRestore(code) {
+  return code.replace(
+    THEME_RESTORE_REGEX,
+    "useState(()=>localStorage.getItem($1)||$2||($3))"
+  );
+}
+let themeRestorePatched = 0;
+
 let studioBundles = 0;
 for (const file of webAssets) {
   let fileBuf = file.contents;
@@ -173,6 +185,15 @@ for (const file of webAssets) {
     console.log(`Applied lock guard to ${file.name}`);
   }
 
+  if (
+    file.name.endsWith(".js") &&
+    THEME_RESTORE_REGEX.test(fileBuf.toString("utf8"))
+  ) {
+    fileBuf = Buffer.from(patchThemeRestore(fileBuf.toString("utf8")), "utf8");
+    themeRestorePatched++;
+    console.log(`Applied theme restore fix to ${file.name}`);
+  }
+
   const dest = path.join(assetsDir, file.name);
   fs.writeFileSync(dest, fileBuf);
   console.log(`Saved assets/${file.name} (${fileBuf.length} bytes)`);
@@ -180,6 +201,11 @@ for (const file of webAssets) {
 if (studioBundles !== 1) {
   throw new Error(
     `Expected exactly 1 studio bundle to patch, found ${studioBundles}`
+  );
+}
+if (themeRestorePatched !== 1) {
+  throw new Error(
+    `Expected the theme restore code in 1 bundle, found ${themeRestorePatched}; upstream changed it.`
   );
 }
 

@@ -16,7 +16,7 @@
     "ignoreUnknown": true
   },
   "javascript": {
-    "globals": ["themePref", "initConn", "initEmpty"]
+    "globals": ["initConn", "initEmpty", "savedTheme"]
   },
   "css": {
     "parser": {
