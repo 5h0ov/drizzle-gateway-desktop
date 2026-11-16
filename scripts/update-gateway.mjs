@@ -283,6 +283,18 @@ serverCode = serverCode.replace(
 serverCode = patchServerCode(serverCode);
 console.log("Applied lock_timeout to Postgres connections");
 
+// Upstream listens on every interface (0.0.0.0 in 1.6, :: in 1.8) with no login. The desktop
+// app and the token-protected mobile proxy both connect via 127.0.0.1, so bind there only.
+const LISTEN_HOST_REGEX = /var host = "(?:0\.0\.0\.0|::)";/g;
+const listenHostMatches = serverCode.match(LISTEN_HOST_REGEX)?.length ?? 0;
+if (listenHostMatches !== 1) {
+  throw new Error(
+    `Expected 1 server listen host to patch, found ${listenHostMatches}; upstream changed it.`
+  );
+}
+serverCode = serverCode.replace(LISTEN_HOST_REGEX, 'var host = "127.0.0.1";');
+console.log("Bound server to 127.0.0.1");
+
 const patchedServerPath = path.join(tempDir, "server.js");
 fs.writeFileSync(patchedServerPath, `${polyfill}\n${serverCode}`);
 console.log("Saved patched server.js");
