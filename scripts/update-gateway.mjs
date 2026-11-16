@@ -1,4 +1,5 @@
 const DRIZZLE_BINARY_REGEX = /drizzle-gateway-(\d+\.\d+\.\d+)-linux-x64/;
+const WEB_ASSET_REGEX = /\.(svg|html|js|css)$/i;
 import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
@@ -72,111 +73,114 @@ if (fs.existsSync(binaryPath)) {
 console.log("Extracting Bun bundle...");
 const buf = fs.readFileSync(binaryPath);
 
-// Locate the Bun bundle start (the last '// @bun' marker)
-const bunMarker = Buffer.from("// @bun");
-let lastBunIdx = -1;
-let pos = 0;
-while (true) {
-  const idx = buf.indexOf(bunMarker, pos);
-  if (idx === -1) {
-    break;
+// Reads the standalone module graph Bun appends to compiled executables:
+// [payload][offsets header][trailer]. The payload holds a table of modules, each a
+// set of (offset, length) pointers into the payload for its name, contents, etc.
+// Header and table entry sizes differ between Bun versions, so known layouts are
+// tried in turn and the first one that yields valid /$bunfs/root/ names wins.
+function readBunModuleGraph(binary) {
+  const trailer = binary.lastIndexOf(Buffer.from("\n---- Bun! ----\n"));
+  if (trailer === -1) {
+    throw new Error("Bun trailer not found in binary!");
   }
-  lastBunIdx = idx;
-  pos = idx + bunMarker.length;
+  // Offsets header: byte_count (u64), modules (offset u32, length u32), entry_point_id (u32), ...
+  for (const headerSize of [32, 24]) {
+    const header = trailer - headerSize;
+    const byteCount = Number(binary.readBigUInt64LE(header));
+    const start = header - byteCount;
+    const modulesOffset = binary.readUInt32LE(header + 8);
+    const modulesLength = binary.readUInt32LE(header + 12);
+    const entryPointId = binary.readUInt32LE(header + 16);
+    if (start < 0 || modulesOffset + modulesLength > byteCount) {
+      continue;
+    }
+    const readPointer = (at) => {
+      const offset = binary.readUInt32LE(at);
+      const length = binary.readUInt32LE(at + 4);
+      if (offset + length > byteCount) {
+        return null;
+      }
+      return binary.subarray(start + offset, start + offset + length);
+    };
+    // Each entry starts with name and contents pointers, followed by version-specific fields
+    for (let entrySize = 24; entrySize <= 96; entrySize += 4) {
+      if (modulesLength === 0 || modulesLength % entrySize !== 0) {
+        continue;
+      }
+      const modules = [];
+      for (
+        let at = start + modulesOffset;
+        at < start + modulesOffset + modulesLength;
+        at += entrySize
+      ) {
+        const name = readPointer(at);
+        const contents = readPointer(at + 8);
+        if (!(name && contents)) {
+          break;
+        }
+        modules.push({ name: name.toString("utf8"), contents });
+      }
+      if (
+        modules.length === modulesLength / entrySize &&
+        entryPointId < modules.length &&
+        modules.every((m) => m.name.startsWith("/$bunfs/root/"))
+      ) {
+        return { entryPoint: modules[entryPointId], modules };
+      }
+    }
+  }
+  throw new Error("Could not parse the Bun module graph in this binary!");
 }
 
-if (lastBunIdx === -1) {
-  throw new Error("Could not find Bun payload marker in binary!");
-}
-
-// Find all embedded web assets matching \0/$bunfs/root/<filename>\0
-const bunfsMarker = Buffer.from("/$bunfs/root/");
-const webAssets = [];
-pos = 0;
-
-while (true) {
-  const idx = buf.indexOf(bunfsMarker, pos);
-  if (idx === -1) {
-    break;
-  }
-  const nameStart = idx + bunfsMarker.length;
-  const nameEnd = buf.indexOf(0, nameStart);
-  const fileName = buf.subarray(nameStart, nameEnd).toString("utf8").trim();
-  const contentStart = nameEnd + 1;
-
-  if (/\.(svg|html|js|css)$/i.test(fileName)) {
-    webAssets.push({ name: fileName, start: contentStart, markerIdx: idx });
-  }
-  pos = contentStart;
-}
+const graph = readBunModuleGraph(buf);
+let serverCode = graph.entryPoint.contents.toString("utf8");
+const webAssets = graph.modules
+  .map((m) => ({
+    name: m.name.slice("/$bunfs/root/".length),
+    contents: m.contents,
+  }))
+  .filter((m) => WEB_ASSET_REGEX.test(m.name));
 
 console.log(`Found ${webAssets.length} embedded web assets:`);
 for (const f of webAssets) {
   console.log(`  - ${f.name}`);
 }
 
-// Extract server.js
-const firstAssetMarker = webAssets[0]?.markerIdx ?? buf.length;
-let serverCode = buf.subarray(lastBunIdx, firstAssetMarker).toString("utf8");
-
-// Trim trailing null bytes from server.js
-while (
-  serverCode.length > 0 &&
-  (serverCode.charCodeAt(serverCode.length - 1) === 0 ||
-    (serverCode.endsWith("\n") &&
-      serverCode.charCodeAt(serverCode.length - 2) === 0))
-) {
-  serverCode = serverCode.replace(/\0+$/, "");
+// Fail loudly instead of shipping a release with an empty UI
+const emptyAsset = webAssets.find((f) => f.contents.length === 0);
+if (webAssets.length === 0 || emptyAsset || !serverCode.startsWith("// @bun")) {
+  throw new Error(
+    `Extraction looks wrong (assets: ${webAssets.length}, empty: ${emptyAsset?.name ?? "none"}, server code starts with: ${JSON.stringify(serverCode.slice(0, 20))})`
+  );
 }
 
-// Extract and write each web asset with exact semantic boundary trimming
-const bunMagic = Buffer.from("\n---- Bun! ----\n");
-const magicIdx = buf.lastIndexOf(bunMagic);
-
-for (let i = 0; i < webAssets.length; i++) {
-  const file = webAssets[i];
-  const nextMarker =
-    webAssets[i + 1]?.markerIdx ?? (magicIdx === -1 ? buf.length : magicIdx);
-
-  let fileBuf = buf.subarray(file.start, nextMarker);
-
-  if (file.name.endsWith(".css")) {
-    const lastBrace = fileBuf.lastIndexOf(125); // '}'
-    if (lastBrace !== -1) {
-      fileBuf = fileBuf.subarray(0, lastBrace + 1);
-    }
-  } else if (file.name.endsWith(".html")) {
-    const endTag = Buffer.from("</html>");
-    const endIdx = fileBuf.lastIndexOf(endTag);
-    if (endIdx !== -1) {
-      fileBuf = fileBuf.subarray(0, endIdx + endTag.length);
-    }
-  } else if (file.name.endsWith(".svg")) {
-    const endTag = Buffer.from("</svg>");
-    const endIdx = fileBuf.lastIndexOf(endTag);
-    if (endIdx !== -1) {
-      fileBuf = fileBuf.subarray(0, endIdx + endTag.length);
-    }
-  } else if (file.name.endsWith(".js")) {
-    const endTag = Buffer.from(");");
-    const endIdx = fileBuf.lastIndexOf(endTag);
-    if (endIdx !== -1) {
-      fileBuf = fileBuf.subarray(0, endIdx + endTag.length);
-    }
+// Asset names are content-hashed, so drop files left over from the previous version
+const currentAssets = new Set(webAssets.map((f) => f.name));
+for (const existing of fs.readdirSync(assetsDir)) {
+  if (!currentAssets.has(existing) && WEB_ASSET_REGEX.test(existing)) {
+    fs.unlinkSync(path.join(assetsDir, existing));
+    console.log(`Removed stale assets/${existing}`);
   }
+}
 
-  while (fileBuf.length > 0 && fileBuf.at(-1) === 0) {
-    fileBuf = fileBuf.subarray(0, fileBuf.length - 1);
-  }
+let studioBundles = 0;
+for (const file of webAssets) {
+  let fileBuf = file.contents;
 
   if (file.name.endsWith(".js") && isStudioBundle(fileBuf.toString("utf8"))) {
     fileBuf = Buffer.from(patchStudioBundle(fileBuf.toString("utf8")), "utf8");
+    studioBundles++;
     console.log(`Applied lock guard to ${file.name}`);
   }
 
   const dest = path.join(assetsDir, file.name);
   fs.writeFileSync(dest, fileBuf);
-  console.log(`Saved assets/${file.name} (${fileBuf.length} bytes - Clean)`);
+  console.log(`Saved assets/${file.name} (${fileBuf.length} bytes)`);
+}
+if (studioBundles !== 1) {
+  throw new Error(
+    `Expected exactly 1 studio bundle to patch, found ${studioBundles}`
+  );
 }
 
 // Automatically generate app.ico from the binary's extracted SVG favicon
