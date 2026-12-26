@@ -136,7 +136,7 @@ jobs:
 
       - name: Upload Build Artifacts
         if: steps.release_check.outputs.should_build == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: drizzle-gateway-desktop-windows-x64
           path: "*.zip"
@@ -144,7 +144,7 @@ jobs:
 
       - name: Create GitHub Release
         if: steps.release_check.outputs.should_build == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: "v${{ steps.version_check.outputs.target_version }}"
           name: "Drizzle Gateway Desktop v${{ steps.version_check.outputs.target_version }}"
