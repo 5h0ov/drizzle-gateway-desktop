@@ -23,10 +23,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: "1.23"
           cache: true
@@ -44,16 +44,12 @@ jobs:
           if ($manualVer) {
             $ver = $manualVer
           } else {
-            try {
-              $html = (Invoke-WebRequest -Uri "https://gateway.drizzle.team/docs/binary" -UseBasicParsing).Content
-              if ($html -match 'drizzle-gateway-(\d+\.\d+\.\d+)-linux-x64') {
-                $ver = $Matches[1]
-              } else {
-                $ver = "1.6.0"
-              }
-            } catch {
-              $ver = "1.6.0"
+            # Fail loudly: a fallback version would look like "already released" and hide new versions
+            $html = (Invoke-WebRequest -Uri "https://gateway.drizzle.team/docs/binary" -UseBasicParsing -MaximumRetryCount 3 -RetryIntervalSec 10).Content
+            if ($html -notmatch 'drizzle-gateway-(\d+\.\d+\.\d+)-linux-x64') {
+              throw "Could not find a Drizzle Gateway version on the docs page. Its format may have changed."
             }
+            $ver = $Matches[1]
           }
           Write-Output "Resolved target Drizzle version: $ver"
           echo "target_version=$ver" >> $env:GITHUB_OUTPUT
